@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Retro Hockey Play</title>
+
+<style>
+  html, body{
+    margin:0;
+    padding:0;
+    height:100%;
+    overflow:hidden;
+    background:#000;
+    color:#fff;
+  }
+
+  /* ====== RETRO PIXEL FONT (NO FILE NEEDED) ====== */
+  :root{
+    --retroFont: ui-monospace, Menlo, Monaco, "Courier New", monospace;
+  }
+
+  /* ====== CRT FILTER OVER EVERYTHING ====== */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:9990;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.03) 0px,
+        rgba(255,255,255,0.03) 1px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      );
+    mix-blend-mode: overlay;
+    opacity: 0.35;
+  }
+
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:9991;
+    background: radial-gradient(circle at center, rgba(255,0,255,0.08), rgba(0,0,0,0.65) 65%, rgba(0,0,0,0.9));
+    opacity:0.55;
+  }
+
+  .scene{
+    position:fixed;
+    inset:0;
+    overflow:hidden;
+    transition: transform 1.8s ease-in-out;
+  }
+  .scene.scrollShift{
+    transform: translateY(-18px);
+  }
+
+  .bg{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    transition: opacity 1.8s ease-in-out, transform 1.8s ease-in-out;
+  }
+
+  #bg1{
+    background-image: url("bg1.jpg");
+    opacity:1;
+    transform: scale(1.02);
+    z-index: 1;
+  }
+
+  #bg2{
+    background-image: url("bg2.jpg");
+    opacity:0;
+    transform: scale(1.02);
+    z-index: 2;
+  }
+
+  .softVignette{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background: radial-gradient(circle at center, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.55) 70%, rgba(0,0,0,0.88) 100%);
+    z-index: 5;
+  }
+
+  /* ====== OVERLAY SCOREBOARD TEXT ON BG1 ====== */
+  #scoreboardOverlay{
+    position:absolute;
+    left:50%;
+    top:7%;
+    transform: translateX(-50%);
+    z-index: 25;
+    width: min(760px, 92vw);
+    padding: 12px 14px;
+    text-align:center;
+    pointer-events:none;
+    display:block;
+  }
+
+  #scoreboardOverlay .msg{
+    font-family: var(--retroFont);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 13px;
+    line-height: 1.35;
+    letter-spacing: 1px;
+    opacity: 0.98;
+  }
+
+  /* hidden on field */
+  .onField #scoreboardOverlay{
+    display:none;
+  }
+
+  /* ====== RETRO UI STYLE ====== */
+  .retroBox{
+    border: 3px solid rgba(255,255,255,0.18);
+    border-radius: 12px;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.85));
+    box-shadow:
+      0 18px 40px rgba(0,0,0,0.55),
+      0 0 22px rgba(0,255,255,0.18),
+      0 0 22px rgba(255,0,255,0.12);
+  }
+
+  /* ====== MORE RETRO + GLITCH FLICKER TEXT ====== */
+  .retroText{
+    font-family: var(--retroFont);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow:
+      2px 0 rgba(255,0,255,0.35),
+      -2px 0 rgba(0,255,255,0.30),
+      0 3px rgba(0,0,0,0.85);
+    animation: retroFlicker 1.6s infinite;
+  }
+
+  /* extra glitch shimmer */
+  .glitchText{
+    position: relative;
+    display:inline-block;
+    animation: glitchFlicker 0.9s infinite steps(2);
+  }
+
+  .glitchText::before,
+  .glitchText::after{
+    content: attr(data-text);
+    position:absolute;
+    left:0;
+    top:0;
+    width:100%;
+    overflow:hidden;
+    pointer-events:none;
+    opacity:0.75;
+  }
+
+  .glitchText::before{
+    transform: translate(2px, 0);
+    color: rgba(0,255,255,0.9);
+    clip-path: inset(0 0 60% 0);
+    animation: glitchSlice 0.6s infinite steps(2);
+  }
+
+  .glitchText::after{
+    transform: translate(-2px, 0);
+    color: rgba(255,0,255,0.85);
+    clip-path: inset(55% 0 0 0);
+    animation: glitchSlice2 0.7s infinite steps(2);
+  }
+
+  @keyframes glitchFlicker{
+    0%,100%{ opacity: 1; }
+    30%{ opacity: 0.75; }
+    50%{ opacity: 1; }
+    70%{ opacity: 0.6; }
+  }
+
+  @keyframes glitchSlice{
+0%{ clip-path: inset(0 0 65% 0); }
+    50%{ clip-path: inset(10% 0 55% 0); }
+    100%{ clip-path: inset(0 0 70% 0); }
+  }
+
+  @keyframes glitchSlice2{
+    0%{ clip-path: inset(55% 0 0 0); }
+    50%{ clip-path: inset(60% 0 0 0); }
+    100%{ clip-path: inset(50% 0 0 0); }
+  }
+
+  @keyframes retroFlicker{
+    0%, 100%{ opacity: 1; }
+    92%{ opacity: 1; }
+    93%{ opacity: 0.55; }
+    94%{ opacity: 1; }
+    97%{ opacity: 0.75; }
+  }
+
+  /* ====== BUTTON ====== */
+  .hud{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    pointer-events:none;
+    z-index: 20;
+    padding-bottom: 54px; /* подняла кнопку чуть выше */
+  }
+
+  .scrollBtn{
+    pointer-events:auto;
+    padding:12px 22px;
+    cursor:pointer;
+    user-select:none;
+    transition: transform 0.12s ease;
+    font-size: 16px;
+  }
+  .scrollBtn:active{ transform: scale(0.98); }
+
+  /* ====== SCORE LINE HOME 0:1 GUEST (BOTTOM) ====== */
+  #scoreLine{
+    position:absolute;
+    left:50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 24;
+    pointer-events:none;
+    padding: 8px 14px;
+    display:flex;
+    align-items:center;
+    gap: 12px;
+    font-size: 14px;
+  }
+  #scoreLine .sep{
+    opacity: 0.65;
+  }
+
+  .onField #scoreLine{
+    display:none;
+  }
+
+  /* ====== TRANSITION OVERLAY ====== */
+  #iceTransition{
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.8s ease-in-out;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 55%),
+      radial-gradient(circle at 70% 65%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 60%),
+      linear-gradient(180deg, rgba(180,230,255,0.10), rgba(0,0,0,0));
+  }
+  #iceTransition.active{
+    opacity: 1;
+  }
+
+  /* ====== PUCK ====== */
+  .puck{
+    position:absolute;
+    width:110px;
+    height:110px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:900;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    cursor:pointer;
+    user-select:none;
+    z-index:50;
+    transform: translate(-50%, -50%);
+    background: #000;
+    border: 3px solid rgba(255,255,255,0.12);
+    box-shadow: 0 18px 30px rgba(0,0,0,0.65);
+  }
+
+  .puckFace{
+    width: 84%;
+    height: 84%;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:2px dashed rgba(255,255,255,0.18);
+    font-size:22px;
+    color: #fff;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.7);
+    font-family: var(--retroFont);
+  }
+
+  #puck{
+    left:50%;
+    top:110%;
+    opacity:0;
+    pointer-events:none;
+    transition: left 0.18s ease, top 0.18s ease;
+  }
+
+  .coinFlip{ animation: coinFlip 0.38s linear infinite; transform-style: preserve-3d; }
+  @keyframes coinFlip{
+    0%{ transform: translate(-50%, -50%) rotateY(0deg) rotateX(12deg); }
+    100%{ transform: translate(-50%, -50%) rotateY(360deg) rotateX(12deg); }
+  }
+
+  .riseUp{ animation: riseUp 1.35s ease-in-out forwards; }
+  @keyframes riseUp{
+    0%{ top:110%; opacity:0; }
+    25%{ opacity:1; }
+    100%{ top:45%; opacity:1; }
+  }
+
+  .dropDown{ animation: dropDown 1.0s ease-in forwards; }
+  @keyframes dropDown{
+    0%{ top:45%; opacity:1; }
+    100%{ top:70%; opacity:1; }
+  }
+
+  .smallField{ width:70px !important; height:70px !important; }
+  .smallField .puckFace{ font-size:16px; }
+
+  .pulse{ animation: pulse 0.8s ease-in-out infinite; }
+  @keyframes pulse{
+    0%,100%{ transform: translate(-50%, -50%) scale(1); }
+    50%{ transform: translate(-50%, -50%) scale(1.10); }
+  }
+
+  #midBanner{
+    position:absolute;
+    left:50%;
+    top:12%;
+    transform: translateX(-50%);
+    z-index:60;
+    display:none;
+    width:min(520px, 92vw);
+    padding:14px 14px;
+    text-align:center;
+  }
+
+  #midBanner .title{
+    font-size:14px;
+    margin-bottom:8px;
+  }
+  #midBanner .text{
+    font-size:15px;
+    line-height:1.35;
+    margin-bottom:10px;
+  }
+
+  .yesBtn{
+    border:none;
+    border-radius:10px;
+    padding:10px 16px;
+    font-weight:900;
+cursor:pointer;
+    background: linear-gradient(90deg, rgba(0,255,255,0.85), rgba(255,0,255,0.85));
+    color:#000;
+    box-shadow: 0 0 18px rgba(255,0,255,0.25), 0 0 18px rgba(0,255,255,0.25);
+    font-family: var(--retroFont);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* ====== GOAL (DO NOT CHANGE) ====== */
+  #goalOverlay{
+    position:fixed;
+    inset:0;
+    z-index:9998;
+    pointer-events:none;
+    display:none;
+  }
+
+  #goalText{
+    position:fixed;
+    left:50%;
+    top:42%;
+    transform: translate(-50%, -50%);
+    z-index:9999;
+    display:none;
+    pointer-events:none;
+    font-weight:900;
+    letter-spacing:8px;
+    text-transform:uppercase;
+    font-size: clamp(44px, 9vw, 96px);
+    color:#fff;
+    text-shadow:
+      4px 0 rgba(255,0,255,0.35),
+      -4px 0 rgba(0,255,255,0.30),
+      0 5px rgba(0,0,0,0.9);
+    animation: goalBlink 0.18s steps(2) infinite;
+  }
+
+  @keyframes goalBlink{
+    0%{ opacity:1; }
+    50%{ opacity:0.25; }
+    100%{ opacity:1; }
+  }
+
+  .pixel{
+    position: absolute;
+    image-rendering: pixelated;
+    opacity: 1;
+    animation: pixelFly 1.6s steps(7) forwards;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.35);
+  }
+
+  @keyframes pixelFly{
+    0%{ transform: translate(0,0) scale(1); opacity: 1; }
+    100%{ transform: translate(var(--dx), var(--dy)) scale(0.9); opacity: 0; }
+  }
+
+  .starPixel{
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    image-rendering: pixelated;
+    opacity: 1;
+    animation: starPop 1.3s steps(6) forwards;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.35);
+  }
+
+  @keyframes starPop{
+    0%{ transform: scale(0.6); opacity: 0; }
+    15%{ opacity: 1; transform: scale(1); }
+    100%{ opacity: 0; transform: scale(1.25); }
+  }
+
+  #finalBanner{
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    background: rgba(0,0,0,0.72);
+  }
+
+  .finalBox{
+    width: min(560px, 92vw);
+    padding: 18px 16px;
+    text-align: center;
+  }
+
+  .finalText{
+    font-size: 16px;
+    line-height: 1.35;
+    margin-bottom: 12px;
+    font-family: var(--retroFont);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  #mindBlownGif{
+    width: 100%;
+    max-width: 360px;
+    border-radius: 12px;
+    display: block;
+    margin: 0 auto;
+    border: 2px solid rgba(255,255,255,0.15);
+  }
+
+  .shake{ animation: shake 0.25s linear 2; }
+  @keyframes shake{
+    0%{ transform: translate(0,0); }
+    25%{ transform: translate(3px,-2px); }
+    50%{ transform: translate(-2px,2px); }
+    75%{ transform: translate(2px,1px); }
+    100%{ transform: translate(0,0); }
+  }
+
+  /* ===== GLITCH FX LAYER ===== */
+  #glitchFX{
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  #glitchFX.active{
+    opacity: 1;
+    animation: glitchShake 0.11s infinite;
+  }
+
+  @keyframes glitchShake{
+    0%{ transform: translate(0,0); }
+    20%{ transform: translate(2px,-1px); }
+    40%{ transform: translate(-2px,1px); }
+    60%{ transform: translate(1px,2px); }
+    80%{ transform: translate(-1px,-2px); }
+    100%{ transform: translate(0,0); }
+  }
+
+  #glitchFX::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.05) 0px,
+        rgba(255,255,255,0.05) 2px,
+        rgba(0,0,0,0.12) 4px,
+        rgba(0,0,0,0.12) 6px
+      );
+    opacity: 0.65;
+    mix-blend-mode: overlay;
+  }
+
+  #glitchFX::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      linear-gradient(90deg,
+        rgba(255,0,0,0.18),
+        rgba(0,255,255,0.18)
+      );
+    opacity: 0.6;
+    mix-blend-mode: screen;
+    animation: rgbShift 0.12s infinite;
+  }
+
+  @keyframes rgbShift{
+    0%{ transform: translateX(-2px); }
+    50%{ transform: translateX(2px); }
+    100%{ transform: translateX(-2px); }
+  }
+
+  .glitchPixel{
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    z-index: 121;
+    opacity: 0.95;
+    image-rendering: pixelated;
+animation: glitchPixelLife 0.45s steps(2) forwards;
+  }
+
+  @keyframes glitchPixelLife{
+    0%{ transform: scale(0.7); opacity: 0; }
+    20%{ opacity: 1; }
+    100%{ transform: scale(1.3); opacity: 0; }
+  }
+
+  #loadingText{
+    position: fixed;
+    left: 50%;
+    top: 48%;
+    transform: translate(-50%, -50%);
+    z-index: 130;
+    font-size: clamp(22px, 5vw, 40px);
+    letter-spacing: 6px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    display: none;
+    background: rgba(0,0,0,0.55);
+    border: 2px solid rgba(255,255,255,0.14);
+    box-shadow: 0 0 18px rgba(0,255,255,0.18), 0 0 18px rgba(255,0,255,0.12);
+    text-align: center;
+    font-family: var(--retroFont);
+  }
+
+  #loadingText.active{
+    display: block;
+    animation: loadingFlicker 0.18s steps(2) infinite, loadingJitter 0.12s infinite;
+  }
+
+  @keyframes loadingFlicker{
+    0%{ opacity: 1; }
+    50%{ opacity: 0.2; }
+    100%{ opacity: 1; }
+  }
+
+  @keyframes loadingJitter{
+    0%{ transform: translate(-50%, -50%) translate(0,0); }
+    25%{ transform: translate(-50%, -50%) translate(2px,-1px); }
+    50%{ transform: translate(-50%, -50%) translate(-2px,1px); }
+    75%{ transform: translate(-50%, -50%) translate(1px,2px); }
+    100%{ transform: translate(-50%, -50%) translate(0,0); }
+  }
+
+  @media (max-width: 500px){
+    .scrollBtn{
+      padding: 18px 30px;
+      font-size: 19px;
+      border-radius: 14px;
+    }
+
+    #scoreboardOverlay{
+      top: 6%;
+      padding: 12px 12px;
+    }
+    #scoreboardOverlay .msg{
+      font-size: 13px;
+    }
+
+    #scoreLine{
+      bottom: 10px;
+      font-size: 14px;
+      padding: 8px 12px;
+    }
+
+    .hud{
+      padding-bottom: 64px;
+    }
+
+    .puck{
+      width: 105px;
+      height: 105px;
+    }
+    .puckFace{
+      font-size: 20px;
+    }
+
+    .smallField{
+      width: 90px !important;
+      height: 90px !important;
+    }
+    .smallField .puckFace{
+      font-size: 18px;
+    }
+
+    #midBanner{
+      top: 10%;
+      padding: 16px 14px;
+    }
+
+    #midBanner .title{
+      font-size: 15px;
+    }
+
+    #midBanner .text{
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .yesBtn{
+      padding: 13px 20px;
+      font-size: 16px;
+      border-radius: 12px;
+    }
+
+    #goalText{
+      letter-spacing: 6px;
+    }
+  }
+</style>
+</head>
+
+<body>
+  <div class="scene" id="sceneRoot">
+    <div id="bg1" class="bg"></div>
+    <div id="bg2" class="bg"></div>
+    <div class="softVignette"></div>
+
+    <!-- TOP MESSAGE ON SCOREBOARD -->
+    <div id="scoreboardOverlay" class="retroBox">
+      <div class="msg retroText" style="animation:none;">
+        <span class="glitchText" data-text="So… are you still planning to ignore me, or is this just a warm-up? Because I was hoping for the main show… or should I grab popcorn and enjoy the silence?">
+          So… are you still planning to ignore me, or is this just a warm-up? Because I was hoping for the main show… or should I grab popcorn and enjoy the silence?
+        </span>
+      </div>
+    </div>
+
+    <!-- BOTTOM SCORE LINE HOME 0:1 GUEST -->
+    <div id="scoreLine" class="retroBox retroText" style="animation:none;">
+      <span class="glitchText" data-text="HOME">HOME</span>
+      <span class="sep">|</span>
+      <span class="glitchText" data-text="0:1">0:1</span>
+      <span class="sep">|</span>
+      <span class="glitchText" data-text="GUEST">GUEST</span>
+    </div>
+
+    <div class="hud">
+      <button id="scrollBtn" class="scrollBtn retroBox retroText">
+        <span class="glitchText" data-text="PLAY">PLAY</span>
+      </button>
+    </div>
+
+    <div id="puck" class="puck">
+      <div id="puckFace" class="puckFace retroText" style="animation:none;">YES</div>
+    </div>
+
+    <div id="midBanner" class="retroBox">
+      <div class="title retroText"><span class="glitchText" data-text="LEVEL UP?">LEVEL UP?</span></div>
+      <div class="text retroText" style="font-size:14px; animation:none;">
+        <span class="glitchText" data-text="TIRED YET? TIME TO SWITCH THE PUCK!">TIRED YET? TIME TO SWITCH THE PUCK!</span>
+      </div>
+      <button id="midYes" class="yesBtn">YES</button>
+    </div>
+</div>
+
+  <div id="iceTransition"></div>
+
+  <div id="glitchFX"></div>
+  <div id="loadingText" class="retroText">LOADING...</div>
+
+  <div id="goalOverlay"></div>
+  <div id="goalText">GOAL</div>
+
+  <div id="finalBanner">
+    <div class="finalBox retroBox">
+      <div class="finalText retroText" style="animation:none;">
+        YOU KNEW YOU’D MAKE THE RIGHT CHOICE! YAY!!! HAHA…
+      </div>
+
+      <video id="mindBlownGif" autoplay loop muted playsinline>
+        <source src="mindblown.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+
+<script>
+  const bg1 = document.getElementById("bg1");
+  const bg2 = document.getElementById("bg2");
+
+  const scrollBtn = document.getElementById("scrollBtn");
+
+  const puck = document.getElementById("puck");
+  const puckFace = document.getElementById("puckFace");
+
+  const midBanner = document.getElementById("midBanner");
+  const midYes = document.getElementById("midYes");
+
+  const goalOverlay = document.getElementById("goalOverlay");
+  const goalText = document.getElementById("goalText");
+  const finalBanner = document.getElementById("finalBanner");
+
+  const iceTransition = document.getElementById("iceTransition");
+  const scene = document.querySelector(".scene");
+  const sceneRoot = document.getElementById("sceneRoot");
+
+  const glitchFX = document.getElementById("glitchFX");
+  const loadingText = document.getElementById("loadingText");
+
+  let glitchTimer = null;
+  let glitchPixelsTimer = null;
+  let loadingTimer = null;
+
+  let phase = 0; // 0 start, 1 field random taps, 3 banner, 4 NO puck, 5 goal
+  let tapIndex = 0;
+
+  const players = [
+    {x: 22, y: 62},
+    {x: 34, y: 55},
+    {x: 46, y: 62},
+    {x: 58, y: 55},
+    {x: 70, y: 62},
+    {x: 78, y: 52},
+    {x: 70, y: 42},
+    {x: 58, y: 48},
+    {x: 46, y: 42},
+    {x: 34, y: 48},
+    {x: 22, y: 42},
+    {x: 50, y: 36}
+  ];
+
+  function setBgToField(){
+    bg2.style.opacity = "1";
+    bg2.style.transform = "scale(1.02)";
+    bg1.style.opacity = "0";
+    bg1.style.transform = "scale(1.05)";
+
+    // hide overlays on field
+    sceneRoot.classList.add("onField");
+  }
+
+  function movePuckToPercent(pos){
+    const x = (pos.x / 100) * window.innerWidth;
+    const y = (pos.y / 100) * window.innerHeight;
+    puck.style.left = x + "px";
+    puck.style.top = y + "px";
+  }
+
+  function startGlitchFX(){
+    glitchFX.classList.add("active");
+
+    loadingText.classList.add("active");
+    loadingTimer = setInterval(() => {
+      loadingText.style.opacity = (Math.random() > 0.25) ? "1" : "0";
+      loadingText.style.left = (50 + (Math.random()*2 - 1) * 1.2) + "%";
+      loadingText.style.top  = (48 + (Math.random()*2 - 1) * 1.2) + "%";
+    }, 90);
+
+    glitchPixelsTimer = setInterval(() => {
+      const amount = 18 + Math.floor(Math.random() * 18);
+
+      for(let i=0;i<amount;i++){
+        const p = document.createElement("div");
+        p.className = "glitchPixel";
+
+        const size = 6 + Math.floor(Math.random() * 18);
+        p.style.width = size + "px";
+        p.style.height = size + "px";
+
+        p.style.left = Math.random() * window.innerWidth + "px";
+        p.style.top = Math.random() * window.innerHeight + "px";
+
+        const palette = ["#ffffff", "#00ffcc", "#ff00ff", "#ffe600", "#ff3b3b", "#00aaff"];
+        p.style.background = palette[Math.floor(Math.random() * palette.length)];
+
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 450);
+      }
+    }, 120);
+
+    glitchTimer = setInterval(() => {
+      glitchFX.style.opacity = (0.75 + Math.random() * 0.25).toFixed(2);
+    }, 80);
+  }
+
+  function stopGlitchFX(){
+    glitchFX.classList.remove("active");
+    glitchFX.style.opacity = "0";
+
+    loadingText.classList.remove("active");
+    loadingText.style.opacity = "1";
+    loadingText.style.left = "50%";
+    loadingText.style.top = "48%";
+
+    clearInterval(glitchTimer);
+    clearInterval(glitchPixelsTimer);
+    clearInterval(loadingTimer);
+
+    glitchTimer = null;
+    glitchPixelsTimer = null;
+    loadingTimer = null;
+  }
+
+  function startTransition(){
+    startGlitchFX();
+
+    iceTransition.classList.
+add("active");
+    scene.classList.add("scrollShift");
+
+    puck.style.opacity = "1";
+    puck.style.pointerEvents = "none";
+    puck.classList.remove("dropDown", "smallField", "pulse");
+    puck.classList.add("riseUp", "coinFlip");
+
+    let flip = false;
+    const flipTimer = setInterval(() => {
+      puckFace.textContent = flip ? "YES" : "NO";
+      flip = !flip;
+    }, 220);
+
+    setTimeout(() => {
+      setBgToField();
+
+      clearInterval(flipTimer);
+      puckFace.textContent = "YES";
+
+      puck.classList.remove("riseUp");
+      puck.classList.add("dropDown");
+
+      setTimeout(() => puck.classList.add("smallField"), 180);
+
+      setTimeout(() => {
+        puck.classList.remove("dropDown");
+        puck.classList.remove("coinFlip");
+
+        iceTransition.classList.remove("active");
+        scene.classList.remove("scrollShift");
+
+        stopGlitchFX();
+
+        puck.style.pointerEvents = "auto";
+        phase = 1;
+
+        tapIndex = 0;
+        movePuckToPercent(players[Math.floor(Math.random() * players.length)]);
+      }, 950);
+
+    }, 1250);
+  }
+
+  function getRandomPlayerIndex(exceptIndex){
+    let idx = Math.floor(Math.random() * players.length);
+    while(idx === exceptIndex){
+      idx = Math.floor(Math.random() * players.length);
+    }
+    return idx;
+  }
+
+  let lastPlayerIndex = -1;
+
+  puck.addEventListener("click", () => {
+    if(phase === 1){
+      tapIndex++;
+
+      if(tapIndex >= 12){
+        phase = 3;
+        midBanner.style.display = "block";
+        return;
+      }
+
+      const nextIdx = getRandomPlayerIndex(lastPlayerIndex);
+      lastPlayerIndex = nextIdx;
+      movePuckToPercent(players[nextIdx]);
+    }
+    else if(phase === 4){
+      phase = 5;
+      puck.classList.remove("pulse");
+      flyToGoalAndCelebrate();
+    }
+  });
+
+  midYes.addEventListener("click", () => {
+    midBanner.style.display = "none";
+    phase = 4;
+
+    puckFace.textContent = "NO";
+    puck.classList.add("pulse");
+
+    movePuckToPercent({x: 50, y: 78});
+  });
+
+  function flyToGoalAndCelebrate(){
+    puck.style.transition = "top 0.8s ease, left 0.8s ease, transform 0.8s ease";
+    movePuckToPercent({x: 50, y: 14});
+    puck.style.transform = "translate(-50%, -50%) scale(0.85)";
+
+    setTimeout(() => {
+      puck.style.opacity = "0";
+      puck.style.pointerEvents = "none";
+      goalFX();
+    }, 820);
+  }
+
+  function createRetroFireworks(bursts = 18){
+    const palette = ["#ff3b3b","#ffe600","#00ffcc","#8a2be2","#ff69b4","#00aaff","#ffffff"];
+
+    for(let b = 0; b < bursts; b++){
+      const originX = Math.random() * 100;
+      const originY = Math.random() * 100;
+
+      const directions = [
+        {x: 0, y: -1}, {x: 0, y: 1},
+        {x: -1, y: 0}, {x: 1, y: 0},
+        {x: -1, y: -1}, {x: 1, y: -1},
+        {x: -1, y: 1}, {x: 1, y: 1}
+      ];
+
+      directions.forEach(dir => {
+        const steps = 7 + Math.floor(Math.random() * 6);
+        const color = palette[Math.floor(Math.random() * palette.length)];
+
+        for(let s = 1; s <= steps; s++){
+          const px = document.createElement("div");
+          px.className = "pixel";
+
+          const size = 12 + Math.floor(Math.random() * 10);
+          px.style.width = size + "px";
+          px.style.height = size + "px";
+
+          px.style.left = originX + "vw";
+          px.style.top = originY + "vh";
+          px.style.background = color;
+
+          const dist = s * (28 + Math.random() * 16);
+          const dx = dir.x * dist;
+          const dy = dir.y * dist;
+
+          px.style.setProperty("--dx", dx + "px");
+          px.style.setProperty("--dy", dy + "px");
+
+          goalOverlay.appendChild(px);
+          setTimeout(() => px.remove(), 1600);
+        }
+      });
+
+      const starsCount = 12 + Math.floor(Math.random() * 10);
+      for(let i = 0; i < starsCount; i++){
+        const st = document.createElement("div");
+        st.className = "starPixel";
+        st.style.left = (originX + (Math.random()*16 - 8)) + "vw";
+        st.style.top = (originY + (Math.random()*16 - 8)) + "vh";
+        st.style.background = palette[Math.floor(Math.random() * palette.
+length)];
+        goalOverlay.appendChild(st);
+        setTimeout(() => st.remove(), 1300);
+      }
+    }
+  }
+
+  function showFinalBanner(){
+    finalBanner.style.display = "flex";
+  }
+
+  function goalFX(){
+    document.body.classList.add("shake");
+    setTimeout(() => document.body.classList.remove("shake"), 380);
+
+    goalOverlay.style.display = "block";
+    goalText.style.display = "block";
+
+    const start = Date.now();
+    const duration = 5000;
+
+    const timer = setInterval(() => {
+      createRetroFireworks(18);
+      if(Date.now() - start > duration){
+        clearInterval(timer);
+
+        goalText.style.display = "none";
+        goalOverlay.style.display = "none";
+
+        showFinalBanner();
+      }
+    }, 420);
+  }
+
+  scrollBtn.addEventListener("click", () => {
+    if(phase !== 0) return;
+    phase = 0.5;
+    scrollBtn.style.display = "none";
+    startTransition();
+  });
+
+  window.addEventListener("wheel", () => {
+    if(phase !== 0) return;
+    phase = 0.5;
+    scrollBtn.style.display = "none";
+    startTransition();
+  }, {passive:true});
+</script>
+</body>
+</html>
+  
+     
